@@ -38,7 +38,6 @@ export function DriveRecording() {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(0);
   const watchIdRef = useRef<number | null>(null);
-  const [useRealSensors, setUseRealSensors] = useState(false);
   const latestRealSpeed = useRef(0);
   const latestRealAccel = useRef(0);
   const latestRealGyro = useRef(0);
@@ -64,7 +63,7 @@ export function DriveRecording() {
   };
 
   const requestPermissions = async () => {
-    if (useRealSensors && typeof (window as any).DeviceMotionEvent !== 'undefined' && typeof (window as any).DeviceMotionEvent.requestPermission === 'function') {
+    if (typeof (window as any).DeviceMotionEvent !== 'undefined' && typeof (window as any).DeviceMotionEvent.requestPermission === 'function') {
       try {
         const permission = await (window as any).DeviceMotionEvent.requestPermission();
         if (permission !== 'granted') {
@@ -89,44 +88,30 @@ export function DriveRecording() {
     setEvents({ harsh_braking: 0, rapid_accel: 0, sharp_turns: 0 });
     startTimeRef.current = Date.now();
 
-    if (useRealSensors) {
-      if (navigator.geolocation) {
-        watchIdRef.current = navigator.geolocation.watchPosition(
-          (pos) => {
-            if (pos.coords.speed !== null) {
-              latestRealSpeed.current = pos.coords.speed * 3.6; // m/s to km/h
-            }
-            latestLat.current = pos.coords.latitude;
-            latestLng.current = pos.coords.longitude;
-          },
-          (err) => console.log("Geolocation error:", err),
-          { enableHighAccuracy: true }
-        );
-      }
-      window.addEventListener('devicemotion', handleDeviceMotion);
+    if (navigator.geolocation) {
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (pos.coords.speed !== null) {
+            latestRealSpeed.current = pos.coords.speed * 3.6;
+          }
+          latestLat.current = pos.coords.latitude;
+          latestLng.current = pos.coords.longitude;
+        },
+        (err) => console.log("Geolocation error:", err),
+        { enableHighAccuracy: true }
+      );
     }
+    window.addEventListener('devicemotion', handleDeviceMotion);
 
     intervalRef.current = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
       setElapsedTime(elapsed);
 
-      let speed = 0;
-      let accel = 0;
-      let gyro = 0;
+      let speed = latestRealSpeed.current;
+      let accel = latestRealAccel.current;
+      let gyro = latestRealGyro.current;
       let lat = latestLat.current;
       let lng = latestLng.current;
-
-      if (useRealSensors) {
-        speed = latestRealSpeed.current;
-        accel = latestRealAccel.current;
-        gyro = latestRealGyro.current;
-      } else {
-        speed = 40 + Math.random() * 40;
-        accel = (Math.random() - 0.5) * 4;
-        gyro = (Math.random() - 0.5) * 0.6;
-        lat = 37.7749 + (Math.random() - 0.5) * 0.01;
-        lng = -122.4194 + (Math.random() - 0.5) * 0.01;
-      }
 
       setCurrentSpeed(speed);
       setCurrentAccel(accel);
@@ -142,7 +127,6 @@ export function DriveRecording() {
 
       setSensorData((prev) => [...prev, dataPoint]);
 
-      // Track events
       if (accel < -3) {
         setEvents((prev) => ({ ...prev, harsh_braking: prev.harsh_braking + 1 }));
       }
@@ -174,7 +158,6 @@ export function DriveRecording() {
         try {
           setIsAnalyzing(true);
           const { trip, analysis } = await analyzeTrip(user.id, sensorData);
-          // Navigate to results
           navigate("/stats", { state: { latestAnalysis: analysis } });
         } catch (error) {
           console.error("Failed to analyze trip:", error);
@@ -204,42 +187,17 @@ export function DriveRecording() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-6">
-        {/* Info Box - Explanation of Speed/Acceleration */}
         <div className="bg-blue-900/30 border border-blue-700 rounded-xl p-4 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-blue-300 font-medium flex items-center gap-2">
               <Activity className="w-4 h-4" />
               Sensor Configuration
             </h3>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={useRealSensors}
-                onChange={(e) => setUseRealSensors(e.target.checked)}
-                disabled={isRecording}
-                className="w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 disabled:opacity-50"
-              />
-              <span className="text-sm text-blue-200">Use Real Sensors</span>
-            </label>
           </div>
           
-          <p className="text-blue-200 text-sm mb-2">
-            {useRealSensors 
-              ? "App is configured to read true GPS and accelerometer data from your device. Ensure you grant permissions." 
-              : "This demo simulates smartphone sensors that would normally collect real driving data:"}
+          <p className="text-blue-200 text-sm">
+            App is configured to read true GPS and accelerometer data from your device. Ensure you grant permissions for accurate recording.
           </p>
-          {!useRealSensors && (
-            <>
-              <ul className="text-blue-200 text-sm space-y-1 ml-4">
-                <li><strong>• Speed:</strong> GPS-based simulated (40-80 km/h range)</li>
-                <li><strong>• Acceleration:</strong> Accelerometer sensor simulated (-2 to +2 m/s²)</li>
-                <li><strong>• Gyroscope:</strong> Simulated turns and sharp maneuvers</li>
-              </ul>
-              <p className="text-blue-300 text-xs mt-2">
-                Events: Harsh braking (&lt; -3 m/s²), Rapid acceleration (&gt; 3 m/s²), Sharp turns (&gt; 0.5 rad/s)
-              </p>
-            </>
-          )}
         </div>
 
         {/* Status Card */}

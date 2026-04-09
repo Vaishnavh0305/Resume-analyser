@@ -9,7 +9,6 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// Middleware to ensure DB connection is ready before queries run
 const ensureDbConnected = async (req, res, next) => {
   try {
     await connectDB();
@@ -43,7 +42,6 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
     
-    // In a real app we'd verify password hash here
     const user = await User.findOne({ email }).select('id email name -_id');
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });

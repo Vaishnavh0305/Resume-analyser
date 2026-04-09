@@ -1,5 +1,3 @@
-// API utilities for interacting with the backend
-
 export interface User {
   id: string;
   email: string;
