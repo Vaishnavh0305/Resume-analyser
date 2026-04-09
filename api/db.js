@@ -9,9 +9,15 @@ export async function connectDB() {
     return;
   }
   try {
-    await mongoose.connect(uri);
-    console.log('MongoDB connected to', uri);
+    // For serverless environments (Vercel), we should disable buffering
+    // so that errors are reported immediately instead of timing out.
+    await mongoose.connect(uri, {
+      bufferCommands: false, // Fail fast if not connected
+      connectTimeoutMS: 5000,
+    });
+    console.log('MongoDB connection established');
   } catch (error) {
-    console.error('MongoDB connection error:', error);
+    console.error('MongoDB connection error details:', error.message);
+    throw error; // Rethrow to let the API caller handle it
   }
 }
