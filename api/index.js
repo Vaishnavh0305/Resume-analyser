@@ -9,6 +9,18 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
+// Middleware to ensure DB connection is ready before queries run
+const ensureDbConnected = async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(500).json({ error: 'Database connection failed: ' + error.message });
+  }
+};
+
+app.use(ensureDbConnected);
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, name } = req.body;
@@ -126,16 +138,12 @@ app.get('/api/users/:userId/stats', async (req, res) => {
 
 const PORT = process.env.PORT || 3001;
 
-// Only listen if not in a serverless environment
 if (process.env.NODE_ENV !== 'production') {
   connectDB().then(() => {
     app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
     });
   });
-} else {
-  // In production (Vercel), we still need to ensure DB is connected
-  connectDB();
 }
 
 export default app;
