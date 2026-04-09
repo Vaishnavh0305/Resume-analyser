@@ -1,35 +1,17 @@
-import sqlite3 from 'sqlite3';
-import { open } from 'sqlite';
-import path from 'path';
+import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+dotenv.config();
 
-let dbInstance = null;
+const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/nexus-insure';
 
-export async function openDb() {
-  if (dbInstance) return dbInstance;
-  
-  dbInstance = await open({
-    filename: path.join(process.cwd(), 'database.sqlite'),
-    driver: sqlite3.Database
-  });
-
-  await dbInstance.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      email TEXT UNIQUE,
-      name TEXT
-    );
-    CREATE TABLE IF NOT EXISTS trips (
-      id TEXT PRIMARY KEY,
-      userId TEXT,
-      date INTEGER,
-      duration REAL,
-      distance REAL,
-      riskScore INTEGER,
-      driverType TEXT,
-      premium INTEGER,
-      features TEXT
-    );
-  `);
-
-  return dbInstance;
+export async function connectDB() {
+  if (mongoose.connection.readyState >= 1) {
+    return;
+  }
+  try {
+    await mongoose.connect(uri);
+    console.log('MongoDB connected to', uri);
+  } catch (error) {
+    console.error('MongoDB connection error:', error);
+  }
 }

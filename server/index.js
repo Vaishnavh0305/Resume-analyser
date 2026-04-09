@@ -1,7 +1,9 @@
 import express from 'express';
 import cors from 'cors';
-import { openDb } from './db.js';
+import { connectDB } from './db.js';
 import { analyzeRisk } from './controllers/riskAnalysis.js';
+import { User } from './models/User.js';
+import { Trip } from './models/Trip.js';
 
 const app = express();
 app.use(cors());
@@ -10,17 +12,16 @@ app.use(express.json({ limit: '10mb' }));
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, name } = req.body;
-    const db = await openDb();
     
-    const existing = await db.get('SELECT * FROM users WHERE email = ?', email);
+    const existing = await User.findOne({ email });
     if (existing) {
       return res.status(400).json({ error: 'User already exists' });
     }
 
     const id = `user_${Date.now()}`;
-    await db.run('INSERT INTO users (id, email, name) VALUES (?, ?, ?)', [id, email, name]);
+    const user = await User.create({ id, email, name });
     
-    res.json({ id, email, name });
+    res.json({ id: user.id, email: user.email, name: user.name });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -29,10 +30,9 @@ app.post('/api/auth/register', async (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const db = await openDb();
     
     // In a real app we'd verify password hash here
-    const user = await db.get('SELECT id, email, name FROM users WHERE email = ?', email);
+    const user = await User.findOne({ email }).select('id email name -_id');
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
@@ -63,7 +63,7 @@ app.post('/api/analyze-trip', async (req, res) => {
     const distance = parseFloat(distanceStr); // in km roughly
 
     const tripId = `trip_${Date.now()}`;
-    const trip = {
+    const tripData = {
       id: tripId,
       userId,
       date: Date.now(),
@@ -75,17 +75,9 @@ app.post('/api/analyze-trip', async (req, res) => {
       features: analysis.features
     };
 
-    const db = await openDb();
-    await db.run(
-      `INSERT INTO trips (id, userId, date, duration, distance, riskScore, driverType, premium, features) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        trip.id, trip.userId, trip.date, trip.duration, trip.distance, 
-        trip.riskScore, trip.driverType, trip.premium, JSON.stringify(trip.features)
-      ]
-    );
+    const trip = await Trip.create(tripData);
 
-    res.json({ trip, analysis });
+    res.json({ trip: tripData, analysis });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -94,9 +86,7 @@ app.post('/api/analyze-trip', async (req, res) => {
 app.get('/api/users/:userId/trips', async (req, res) => {
   try {
     const { userId } = req.params;
-    const db = await openDb();
-    const trips = await db.all('SELECT * FROM trips WHERE userId = ? ORDER BY date DESC', userId);
-    trips.forEach(t => t.features = JSON.parse(t.features));
+    const trips = await Trip.find({ userId }).sort({ date: -1 }).select('-_id -__v');
     res.json(trips);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -106,8 +96,7 @@ app.get('/api/users/:userId/trips', async (req, res) => {
 app.get('/api/users/:userId/stats', async (req, res) => {
   try {
     const { userId } = req.params;
-    const db = await openDb();
-    const trips = await db.all('SELECT * FROM trips WHERE userId = ? ORDER BY date ASC', userId);
+    const trips = await Trip.find({ userId }).sort({ date: 1 });
     
     if (trips.length === 0) {
       return res.json({
@@ -136,6 +125,9 @@ app.get('/api/users/:userId/stats', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+
+connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
 });
