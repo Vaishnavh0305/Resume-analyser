@@ -135,7 +135,16 @@ export function History() {
                 <div
                   key={trip.id}
                   className="bg-gray-800 border border-gray-700 rounded-xl shadow-lg p-5 hover:border-indigo-600 transition-colors cursor-pointer"
-                  onClick={() => navigate("/stats")}
+                  onClick={() => navigate("/stats", { 
+                    state: { 
+                      latestAnalysis: {
+                        risk_score: trip.riskScore,
+                        driver_type: trip.driverType,
+                        premium: trip.premium,
+                        features: trip.features
+                      } 
+                    } 
+                  })}
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
@@ -192,30 +201,6 @@ export function History() {
                       <p className="text-sm text-gray-400">
                         Premium: ${trip.premium}/mo
                       </p>
-                    </div>
-                  </div>
-
-                  {/* Event Summary */}
-                  <div className="mt-4 pt-4 border-t border-gray-700">
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div className="bg-red-900/30 border border-red-800 rounded px-2 py-1.5 text-center">
-                        <p className="text-red-400 font-bold">
-                          {trip.features.harsh_braking_count}
-                        </p>
-                        <p className="text-gray-400">Harsh Braking</p>
-                      </div>
-                      <div className="bg-yellow-900/30 border border-yellow-800 rounded px-2 py-1.5 text-center">
-                        <p className="text-yellow-400 font-bold">
-                          {trip.features.rapid_acceleration_count}
-                        </p>
-                        <p className="text-gray-400">Rapid Accel</p>
-                      </div>
-                      <div className="bg-orange-900/30 border border-orange-800 rounded px-2 py-1.5 text-center">
-                        <p className="text-orange-400 font-bold">
-                          {trip.features.sharp_turns}
-                        </p>
-                        <p className="text-gray-400">Sharp Turns</p>
-                      </div>
                     </div>
                   </div>
                 </div>

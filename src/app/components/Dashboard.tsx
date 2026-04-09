@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { getCurrentUser, getUserStats, setCurrentUser } from "../utils/api";
+import { getCurrentUser, getUserStats, setCurrentUser, getUserTrips, Trip } from "../utils/api";
 import { Navigation } from "./Navigation";
 import {
   Car,
@@ -23,6 +23,7 @@ export function Dashboard() {
     currentPremium: 167,
     driverType: "New Driver",
   });
+  const [recentTrips, setRecentTrips] = useState<Trip[]>([]);
 
   useEffect(() => {
     const user = getCurrentUser();
@@ -31,19 +32,23 @@ export function Dashboard() {
       return;
     }
 
-    const fetchStats = async () => {
+    const fetchData = async () => {
       try {
         setIsLoading(true);
-        const userStats = await getUserStats(user.id);
+        const [userStats, userTrips] = await Promise.all([
+          getUserStats(user.id),
+          getUserTrips(user.id)
+        ]);
         setStats(userStats);
+        setRecentTrips(userTrips.slice(0, 3));
       } catch (err) {
-        console.error("Failed to load stats", err);
+        console.error("Failed to load data", err);
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchStats();
+    fetchData();
   }, [navigate]);
 
   const user = getCurrentUser();
@@ -218,22 +223,14 @@ export function Dashboard() {
             </button>
           </div>
 
-          {stats.totalTrips === 0 ? (
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            </div>
+          ) : recentTrips.length === 0 ? (
             <div className="text-center py-8">
               <div className="bg-gray-700 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
+                <MapPin className="w-8 h-8 text-gray-500" />
               </div>
               <p className="font-medium text-white mb-2">No trips recorded yet</p>
               <p className="text-sm text-gray-400 mb-4">
@@ -247,8 +244,51 @@ export function Dashboard() {
               </button>
             </div>
           ) : (
-            <div className="text-center py-4 text-gray-400">
-              <p>View your trip history for detailed analysis</p>
+            <div className="space-y-4">
+              {recentTrips.map((trip) => (
+                <div
+                  key={trip.id}
+                  onClick={() => navigate("/stats", { 
+                    state: { 
+                      latestAnalysis: {
+                        risk_score: trip.riskScore,
+                        driver_type: trip.driverType,
+                        premium: trip.premium,
+                        features: trip.features
+                      } 
+                    } 
+                  })}
+                  className="flex items-center justify-between p-4 bg-gray-700/50 rounded-xl border border-gray-600 hover:border-indigo-500 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className={`p-3 rounded-lg ${
+                      trip.riskScore >= 80 ? "bg-green-900/30 text-green-400" :
+                      trip.riskScore >= 50 ? "bg-yellow-900/30 text-yellow-400" :
+                      "bg-red-900/30 text-red-400"
+                    }`}>
+                      <Car className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-white font-medium">
+                        {new Date(trip.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {Math.round(trip.distance)} km • {Math.round(trip.duration)} min
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className={`font-bold ${
+                      trip.riskScore >= 80 ? "text-green-400" :
+                      trip.riskScore >= 50 ? "text-yellow-400" :
+                      "text-red-400"
+                    }`}>
+                      {trip.riskScore}
+                    </p>
+                    <p className="text-[10px] text-gray-500 uppercase tracking-wider">Score</p>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
