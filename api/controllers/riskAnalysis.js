@@ -49,14 +49,18 @@ export function extractFeatures(sensorData) {
 export function calculateRiskScore(features) {
   const { harsh_braking_count, overspeeding_events, sharp_turns, night_driving_percentage } = features;
 
-  const raw_score =
-    0.4 * harsh_braking_count +
-    0.3 * overspeeding_events +
-    0.2 * sharp_turns +
-    0.1 * (night_driving_percentage / 10);
+  // Penalty based on weighted formula (normalized for a typical trip)
+  // Each event is a penalty. We divide by a normalization factor or cap it.
+  const penalty =
+    (0.4 * harsh_braking_count) +
+    (0.3 * overspeeding_events) +
+    (0.2 * sharp_turns) +
+    (0.1 * (night_driving_percentage > 0 ? 1 : 0)); // Night driving penalty
 
-  const normalized_score = Math.max(0, Math.min(100, 100 - (raw_score * 2)));
-  return Math.round(normalized_score);
+  // Scale: 1 penalty unit = 10 safety points off
+  const score = Math.max(0, Math.min(100, 100 - (penalty * 10)));
+  
+  return Math.round(score);
 }
 
 export function classifyDriver(risk_score) {

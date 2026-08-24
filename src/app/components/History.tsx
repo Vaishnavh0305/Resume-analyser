@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { getCurrentUser, getUserTrips, Trip } from "../utils/api";
 import { Navigation } from "./Navigation";
+import { motion } from "framer-motion";
 import {
   Calendar,
   Clock,
@@ -9,6 +10,10 @@ import {
   TrendingUp,
   ChevronRight,
   Award,
+  ChevronLeft,
+  Activity,
+  Zap,
+  Shield
 } from "lucide-react";
 
 export function History() {
@@ -25,7 +30,7 @@ export function History() {
     const loadTrips = async () => {
       try {
         const userTrips = await getUserTrips(user.id);
-        setTrips(userTrips); // Backend already sorts DESC
+        setTrips(userTrips); 
       } catch (err) {
         console.error("Failed to load trips", err);
       }
@@ -34,21 +39,8 @@ export function History() {
     loadTrips();
   }, [navigate]);
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-green-400";
-    if (score >= 50) return "text-yellow-400";
-    return "text-red-400";
-  };
-
-  const getScoreBg = (score: number) => {
-    if (score >= 80) return "bg-green-900/30 border-green-700";
-    if (score >= 50) return "bg-yellow-900/30 border-yellow-700";
-    return "bg-red-900/30 border-red-700";
-  };
-
   const formatDate = (timestamp: number) => {
-    const date = new Date(timestamp);
-    return date.toLocaleDateString("en-US", {
+    return new Date(timestamp).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -56,85 +48,73 @@ export function History() {
   };
 
   const formatTime = (timestamp: number) => {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString("en-US", {
+    return new Date(timestamp).toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
     });
   };
 
-  return (
-    <div className="min-h-screen bg-gray-900 pb-20">
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6 rounded-b-3xl shadow-lg">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-2xl font-bold mb-2">Trip History</h1>
-          <p className="text-indigo-100">Review your past driving sessions</p>
-        </div>
-      </div>
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+  };
 
-      <div className="max-w-4xl mx-auto px-4 py-6">
+  const itemVariants = {
+    hidden: { x: -20, opacity: 0 },
+    visible: { x: 0, opacity: 1 }
+  };
+
+  return (
+    <div className="min-h-screen pb-24 bg-black text-white">
+      {/* HUD Header */}
+      <header className="p-6 flex items-center justify-between glass-card-dark border-b border-white/5 sticky top-0 z-50">
+        <button onClick={() => navigate("/dashboard")} className="p-2 bg-white/5 rounded-xl">
+          <ChevronLeft className="w-6 h-6" />
+        </button>
+        <div className="flex flex-col items-center">
+          <span className="text-[10px] font-black tracking-[0.3em] text-blue-500 uppercase">Mission Logs</span>
+          <h1 className="text-sm font-bold tracking-tight">OPERATIONAL HISTORY</h1>
+        </div>
+        <div className="w-10" />
+      </header>
+
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="max-w-lg mx-auto px-6 pt-8 space-y-8"
+      >
         {trips.length === 0 ? (
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-12 text-center">
-            <div className="bg-gray-700 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <MapPin className="w-10 h-10 text-gray-500" />
+          <div className="glass-card rounded-[2.5rem] p-12 text-center">
+            <div className="bg-white/5 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Shield className="w-10 h-10 text-gray-700" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">
-              No trips yet
-            </h2>
-            <p className="text-gray-400 mb-6">
-              Start recording your drives to see your history
-            </p>
+            <h2 className="text-xl font-black text-white mb-2">ARCHIVE EMPTY</h2>
+            <p className="text-gray-500 text-sm mb-8">No telemetry data recorded in current sector.</p>
             <button
               onClick={() => navigate("/drive")}
-              className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+              className="w-full bg-blue-600 py-4 rounded-2xl font-black text-white glow-primary"
             >
-              Start First Trip
+              INITIATE DRIVE
             </button>
           </div>
         ) : (
           <>
-            {/* Summary Stats */}
-            <div className="grid grid-cols-3 gap-4 mb-6">
-              <div className="bg-gray-800 border border-gray-700 rounded-xl shadow p-4">
-                <div className="text-center">
-                  <p className="text-gray-400 text-sm mb-1">Total Trips</p>
-                  <p className="text-2xl font-bold text-white">
-                    {trips.length}
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-gray-800 border border-gray-700 rounded-xl shadow p-4">
-                <div className="text-center">
-                  <p className="text-gray-400 text-sm mb-1">Total Distance</p>
-                  <p className="text-2xl font-bold text-white">
-                    {Math.round(
-                      trips.reduce((sum, trip) => sum + trip.distance, 0)
-                    )}
-                  </p>
-                  <p className="text-xs text-gray-500">km</p>
-                </div>
-              </div>
-
-              <div className="bg-gray-800 border border-gray-700 rounded-xl shadow p-4">
-                <div className="text-center">
-                  <p className="text-gray-400 text-sm mb-1">Avg Score</p>
-                  <p className="text-2xl font-bold text-white">
-                    {Math.round(
-                      trips.reduce((sum, trip) => sum + trip.riskScore, 0) /
-                        trips.length
-                    )}
-                  </p>
-                </div>
-              </div>
+            {/* Quick Summary Grid */}
+            <div className="grid grid-cols-3 gap-3">
+              <SummaryCard label="Total" value={trips.length} sub="Logs" />
+              <SummaryCard label="Distance" value={Math.round(trips.reduce((s,t)=>s+t.distance, 0))} sub="KM" />
+              <SummaryCard label="Avg" value={Math.round(trips.reduce((s,t)=>s+t.riskScore,0)/trips.length)} sub="Idx" />
             </div>
 
-            {/* Trip List */}
+            {/* List */}
             <div className="space-y-4">
+              <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-500 px-1">Chronological Feed</h3>
               {trips.map((trip) => (
-                <div
+                <motion.div
                   key={trip.id}
-                  className="bg-gray-800 border border-gray-700 rounded-xl shadow-lg p-5 hover:border-indigo-600 transition-colors cursor-pointer"
+                  variants={itemVariants}
+                  whileHover={{ scale: 1.02 }}
                   onClick={() => navigate("/stats", { 
                     state: { 
                       latestAnalysis: {
@@ -145,72 +125,55 @@ export function History() {
                       } 
                     } 
                   })}
+                  className="glass-card rounded-3xl p-5 border border-white/0 hover:border-white/10 transition-all cursor-pointer group"
                 >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Calendar className="w-4 h-4 text-gray-500" />
-                        <span className="text-sm text-gray-400">
-                          {formatDate(trip.date)}
-                        </span>
-                        <span className="text-gray-600">•</span>
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <span className="text-sm text-gray-400">
-                          {formatTime(trip.date)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-400">
-                        Duration: {Math.round(trip.duration)} min • Distance:{" "}
-                        {Math.round(trip.distance)} km
-                      </p>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-2 h-2 rounded-full ${
+                        trip.riskScore >= 80 ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' :
+                        trip.riskScore >= 50 ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]' : 'bg-red-500'
+                      }`} />
+                      <span className="text-xs font-black text-white/50">{formatDate(trip.date).toUpperCase()}</span>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-gray-600 flex-shrink-0" />
+                    <span className="text-[10px] font-bold text-gray-600 tracking-wider">REF:{trip.id.slice(-6).toUpperCase()}</span>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={`${getScoreBg(
-                        trip.riskScore
-                      )} border rounded-lg px-4 py-3 flex-shrink-0`}
-                    >
-                      <p className="text-xs text-gray-400 mb-1">Score</p>
-                      <p
-                        className={`text-2xl font-bold ${getScoreColor(
-                          trip.riskScore
-                        )}`}
-                      >
-                        {trip.riskScore}
+                  <div className="flex items-end justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-blue-500" />
+                        <p className="text-lg font-black text-white">{trip.driverType}</p>
+                      </div>
+                      <p className="text-[10px] font-bold text-gray-500 uppercase">
+                        {Math.round(trip.distance)} KM • {Math.round(trip.duration)} MIN • ${trip.premium}/MO
                       </p>
                     </div>
-
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Award
-                          className={`w-5 h-5 ${
-                            trip.driverType === "Safe Driver"
-                              ? "text-green-400"
-                              : trip.driverType === "Moderate Driver"
-                              ? "text-yellow-400"
-                              : "text-red-400"
-                          }`}
-                        />
-                        <span className="font-medium text-white">
-                          {trip.driverType}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-400">
-                        Premium: ${trip.premium}/mo
-                      </p>
+                    <div className="text-right">
+                      <p className={`text-3xl font-black ${
+                         trip.riskScore >= 80 ? 'text-green-400' :
+                         trip.riskScore >= 50 ? 'text-blue-400' : 'text-red-400'
+                      }`}>{trip.riskScore}</p>
+                      <ChevronRight className="w-4 h-4 text-gray-700 ml-auto" />
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </>
         )}
-      </div>
+      </motion.div>
 
       <Navigation />
+    </div>
+  );
+}
+
+function SummaryCard({ label, value, sub }: { label: string, value: number, sub: string }) {
+  return (
+    <div className="glass-card-dark rounded-2xl p-4 border border-white/5 text-center">
+      <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">{label}</p>
+      <p className="text-xl font-black text-white">{value}</p>
+      <p className="text-[8px] font-bold text-gray-600 uppercase mt-0.5">{sub}</p>
     </div>
   );
 }

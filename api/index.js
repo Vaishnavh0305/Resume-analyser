@@ -53,6 +53,38 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
+app.post('/api/upload-data', async (req, res) => {
+  try {
+    const { user_id, sensor_data } = req.body;
+    // For this demo, we'll just acknowledge receipt. 
+    // Usually we would store raw data or append to a current session.
+    res.json({ message: 'Data received' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/analyze', async (req, res) => {
+  try {
+    const { user_id } = req.body;
+    
+    // Fetch the latest trip for this user to return its analysis
+    const latestTrip = await Trip.findOne({ userId: user_id }).sort({ date: -1 });
+    
+    if (!latestTrip) {
+      return res.status(404).json({ error: 'No trip data found for analysis' });
+    }
+
+    res.json({
+      risk_score: latestTrip.riskScore,
+      driver_type: latestTrip.driverType,
+      premium: latestTrip.premium
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 app.post('/api/analyze-trip', async (req, res) => {
   try {
     const { userId, sensorData } = req.body;
@@ -88,6 +120,16 @@ app.post('/api/analyze-trip', async (req, res) => {
     const trip = await Trip.create(tripData);
 
     res.json({ trip: tripData, analysis });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/history/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const trips = await Trip.find({ userId }).sort({ date: -1 }).select('-_id -__v');
+    res.json({ trips });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

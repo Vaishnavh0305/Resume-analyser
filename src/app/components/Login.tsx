@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { registerUser, loginUser, setCurrentUser } from "../utils/api";
-import { Car, Loader2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  Car, 
+  Loader2, 
+  Shield, 
+  Zap, 
+  Activity, 
+  Lock, 
+  Mail, 
+  User as UserIcon,
+  ArrowRight
+} from "lucide-react";
 
 export function Login() {
   const navigate = useNavigate();
@@ -37,110 +48,173 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-xl p-8">
-          <div className="flex flex-col items-center mb-8">
-            <div className="bg-indigo-600 p-4 rounded-full mb-4">
-              <Car className="w-8 h-8 text-white" />
-            </div>
-            <h1 className="text-3xl font-bold text-white">DriveAI</h1>
-            <p className="text-gray-400 mt-2 text-center">
-              AI-Powered Insurance Pricing
-            </p>
-          </div>
+    <div className="min-h-screen relative flex items-center justify-center p-6 overflow-hidden bg-[#020205]">
+      {/* Dynamic Background Elements */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/10 blur-[120px] rounded-full" />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] bg-purple-600/10 blur-[120px] rounded-full" />
+      </div>
 
-          <div className="flex gap-2 mb-6">
+      {/* Mock Telemetry Feed (Visual Only) */}
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none select-none overflow-hidden hidden md:block">
+        <div className="flex flex-wrap gap-10 p-10 font-mono text-xs">
+          {Array.from({ length: 50 }).map((_, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <span>LAT: {37.77 + Math.random()}</span>
+              <span>LNG: {-122.41 + Math.random()}</span>
+              <span>SPD: {Math.floor(Math.random() * 100)} KM/H</span>
+              <span>ACC: {(Math.random() * 5).toFixed(2)} G</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-md relative z-10"
+      >
+        {/* Logo Section */}
+        <div className="flex flex-col items-center mb-10">
+          <motion.div 
+            initial={{ rotate: -20, scale: 0.8 }}
+            animate={{ rotate: 0, scale: 1 }}
+            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mb-4 glow-primary"
+          >
+            <Car className="w-8 h-8 text-white fill-white/20" />
+          </motion.div>
+          <motion.h1 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="text-4xl font-black text-white tracking-tighter"
+          >
+            VANGUARD
+          </motion.h1>
+          <motion.div 
+            initial={{ width: 0 }}
+            animate={{ width: 40 }}
+            transition={{ delay: 0.4 }}
+            className="h-1 bg-blue-500 my-2 rounded-full"
+          />
+          <p className="text-[10px] font-black text-blue-500 uppercase tracking-[0.4em] text-center">
+            AI-Driven Risk Telemetry
+          </p>
+        </div>
+
+        {/* Form Card */}
+        <div className="glass-card rounded-[2.5rem] p-8 border border-white/5 relative overflow-hidden">
+          <div className="flex gap-2 mb-8 bg-white/5 p-1 rounded-2xl">
             <button
               onClick={() => setIsLogin(true)}
-              className={`flex-1 py-2 rounded-lg font-medium transition-colors ${
-                isLogin
-                  ? "bg-indigo-600 text-white"
-                  : "bg-gray-700 text-gray-300"
+              className={`flex-1 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
+                isLogin ? "bg-blue-600 text-white shadow-lg" : "text-gray-500 hover:text-gray-300"
               }`}
             >
-              Login
+              Sign In
             </button>
             <button
               onClick={() => setIsLogin(false)}
-              className={`flex-1 py-2 rounded-lg font-medium transition-colors ${
-                !isLogin
-                  ? "bg-indigo-600 text-white"
-                  : "bg-gray-700 text-gray-300"
+              className={`flex-1 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
+                !isLogin ? "bg-blue-600 text-white shadow-lg" : "text-gray-500 hover:text-gray-300"
               }`}
             >
-              Register
+              Enroll
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && (
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-                  required={!isLogin}
-                />
-              </div>
-            )}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <AnimatePresence mode="wait">
+              {!isLogin && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                >
+                  <InputField 
+                    icon={<UserIcon className="w-4 h-4" />}
+                    label="Operations Agent Name"
+                    type="text"
+                    value={formData.name}
+                    onChange={(val) => setFormData({ ...formData, name: val })}
+                    required={!isLogin}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">
-                Email
-              </label>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-                required
-              />
-            </div>
+            <InputField 
+              icon={<Mail className="w-4 h-4" />}
+              label="Secure Identifier (Email)"
+              type="email"
+              value={formData.email}
+              onChange={(val) => setFormData({ ...formData, email: val })}
+              required
+            />
 
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">
-                Password
-              </label>
-              <input
-                type="password"
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-                required
-              />
-            </div>
+            <InputField 
+              icon={<Lock className="w-4 h-4" />}
+              label="Access Protocol (Password)"
+              type="password"
+              value={formData.password}
+              onChange={(val) => setFormData({ ...formData, password: val })}
+              required
+            />
 
             {error && (
-              <div className="bg-red-900/30 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-sm">
-                {error}
-              </div>
+              <motion.div 
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-2xl text-[10px] font-black uppercase tracking-wider"
+              >
+                Access Denied: {error}
+              </motion.div>
             )}
 
-            <button
+            <motion.button
+              whileTap={{ scale: 0.98 }}
               type="submit"
               disabled={isLoading}
-              className="w-full bg-indigo-600 text-white flex items-center justify-center gap-2 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50"
+              className="w-full bg-blue-600 text-white flex items-center justify-center gap-3 py-5 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-blue-500 transition-all glow-primary disabled:opacity-50"
             >
-              {isLoading && <Loader2 className="w-5 h-5 animate-spin" />}
-              {isLogin ? "Login" : "Create Account"}
-            </button>
+              {isLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <>
+                  {isLogin ? "Establish Uplink" : "Initialize Account"}
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </motion.button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-gray-400">
-            <p>Demo: Use any email/password to {isLogin ? "login" : "register"}</p>
-          </div>
+          <p className="mt-8 text-center text-[10px] font-bold text-gray-600 uppercase tracking-widest leading-loose">
+            Security Notice: Telemetry data collection <br />
+            is subject to protocol v2.4 encryption.
+          </p>
         </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function InputField({ icon, label, type, value, onChange, required }: any) {
+  return (
+    <div className="space-y-2">
+      <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">
+        {label}
+      </label>
+      <div className="relative group">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-blue-500 transition-colors">
+          {icon}
+        </div>
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full pl-12 pr-4 py-4 bg-white/5 border border-white/5 text-white rounded-2xl focus:border-blue-500/50 focus:bg-white/10 outline-none transition-all font-bold text-sm"
+          required={required}
+        />
       </div>
     </div>
   );
